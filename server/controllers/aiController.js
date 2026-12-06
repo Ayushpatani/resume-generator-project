@@ -1,6 +1,5 @@
 import Resume from "../models/Resume.js";
 import ai from "../configs/ai.js";
-import fs from "fs";
 import { createRequire } from "module";
 const require = createRequire(import.meta.url);
 const pdfParse = require("pdf-parse");
@@ -73,8 +72,7 @@ export const uploadResume = async (req, res) => {
             return res.status(400).json({ message: "No file uploaded" });
         }
         
-        const fileBuffer = fs.readFileSync(req.file.path);
-        const pdfData = await pdfParse(fileBuffer);
+        const pdfData = await pdfParse(req.file.buffer);
         const resumeText = pdfData.text;
 
         const systemPrompt = "You are an expert AI Agent to extract data from resume."
@@ -141,8 +139,6 @@ export const uploadResume = async (req, res) => {
         const parsedData = JSON.parse(extractedData)
         const newResume = await Resume.create({ userId, title, ...parsedData })
 
-        fs.unlinkSync(req.file.path);
-        
         return res.status(200).json({ resumeId: newResume._id })
     } catch (error) {
         return res.status(400).json({ message: error.message })
